@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ru">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, height=device-height, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
+		<meta name="theme-color" content="#2b3f63">
+		<meta name="mobile-web-app-capable" content="yes">
+		<meta name="apple-mobile-web-app-capable" content="yes">
+		<title>Рыбалка — рыбалка на реках и озёрах России</title>
+		<meta name="description" content="Казуальная рыбалка в браузере: 13 водоёмов России от деревенского озера до Байкала, 40 видов рыб, коллекция и улучшения снастей.">
+		<!-- Превью ссылки в Telegram и соцсетях -->
+		<meta property="og:type" content="website">
+		<meta property="og:url" content="https://nikitos13345qw-sudo.github.io/rybalka/">
+		<meta property="og:title" content="Рыбалка — поймай все 40 рыб России">
+		<meta property="og:description" content="Бесплатная игра прямо в браузере: 13 водоёмов от деревенского озера до Байкала. Играйте с телефона, без установки.">
+		<meta property="og:image" content="https://nikitos13345qw-sudo.github.io/rybalka/preview.png">
+		<meta name="twitter:card" content="summary_large_image">
+		<style>
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: white;
+	background-color: #2b3f63;
+	overflow: hidden;
+	touch-action: none;
+	font-family: 'Segoe UI', Roboto, 'Noto Sans', Arial, sans-serif;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+/* Заставка загрузки: закат над озером, название и полоска прогресса */
+#status {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	gap: 18px;
+	background: linear-gradient(180deg, #3b4f7c 0%, #8e7aa3 38%, #f2b48a 62%, #6aa6c2 62.3%, #2f6f8f 100%);
+	visibility: hidden;
+	text-align: center;
+	padding: 24px;
+	box-sizing: border-box;
+}
+
+#status-sun {
+	position: absolute;
+	left: 50%;
+	top: 62%;
+	width: 120px;
+	height: 60px;
+	margin-left: -60px;
+	margin-top: -60px;
+	border-radius: 60px 60px 0 0;
+	background: #ffe2a8;
+	box-shadow: 0 0 60px 30px rgba(255, 214, 150, 0.45);
+}
+
+#status-title {
+	position: relative;
+	font-size: 46px;
+	font-weight: 700;
+	letter-spacing: 0.5px;
+	text-shadow: 0 3px 12px rgba(20, 30, 60, 0.45);
+	margin-top: -22vh;
+}
+
+#status-sub {
+	position: relative;
+	font-size: 17px;
+	opacity: 0.9;
+	max-width: 320px;
+	line-height: 1.35;
+	text-shadow: 0 2px 8px rgba(20, 30, 60, 0.4);
+}
+
+#status-bar {
+	position: absolute;
+	bottom: 14%;
+	left: 50%;
+	width: min(70vw, 320px);
+	margin-left: calc(min(70vw, 320px) / -2);
+	height: 12px;
+	border-radius: 6px;
+	background: rgba(255, 255, 255, 0.25);
+	overflow: hidden;
+	box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+#status-fill {
+	height: 100%;
+	width: 0%;
+	border-radius: 6px;
+	background: linear-gradient(90deg, #8fe08a, #5bbb5a);
+	transition: width 0.2s;
+}
+
+#status-text {
+	position: absolute;
+	bottom: calc(14% + 22px);
+	left: 0;
+	right: 0;
+	font-size: 15px;
+	opacity: 0.9;
+}
+
+#status-notice {
+	display: none;
+	position: relative;
+	background-color: rgba(40, 30, 50, 0.85);
+	border-radius: 14px;
+	color: #f0f0f0;
+	line-height: 1.4;
+	margin: 0 1rem;
+	padding: 1rem 1.2rem;
+	font-size: 16px;
+}
+		</style>
+		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+		<!-- Яндекс Метрика. Номер счётчика — в METRIKA_ID (0 — статистика выключена, события пишутся в консоль). -->
+		<script>
+window.METRIKA_ID = 114766299;
+(function () {
+	if (!window.METRIKA_ID) return;
+	(function (m, e, t, r, i, k, a) {
+		m[i] = m[i] || function () { (m[i].a = m[i].a || []).push(arguments) };
+		m[i].l = 1 * new Date();
+		for (var j = 0; j < document.scripts.length; j++) { if (document.scripts[j].src === r) { return; } }
+		k = e.createElement(t), a = e.getElementsByTagName(t)[0], k.async = 1, k.src = r, a.parentNode.insertBefore(k, a)
+	})(window, document, "script", "https://mc.yandex.ru/metrika/tag.js", "ym");
+	ym(window.METRIKA_ID, "init", { clickmap: false, trackLinks: false, accurateTrackBounce: true, webvisor: false });
+})();
+// Событие из игры (scripts/autoload/analytics.gd): цель Метрики и параметр визита «Игра → Событие».
+window.fishingTrack = function (name, params) {
+	try {
+		if (window.ym && window.METRIKA_ID) {
+			ym(window.METRIKA_ID, "reachGoal", name, params || {});
+			ym(window.METRIKA_ID, "params", { "Игра": { "Событие": name } });
+		} else {
+			console.log("[stats]", name, JSON.stringify(params || {}));
+		}
+	} catch (e) {}
+};
+		</script>
+	</head>
+	<body>
+		<canvas id="canvas">
+			Ваш браузер не поддерживает игру.
+		</canvas>
+
+		<noscript>
+			Для игры нужно включить JavaScript.
+		</noscript>
+
+		<div id="status">
+			<div id="status-sun"></div>
+			<div id="status-title">Рыбалка</div>
+			<div id="status-sub">13 водоёмов России · 40 видов рыб</div>
+			<div id="status-text">Загрузка…</div>
+			<div id="status-bar"><div id="status-fill"></div></div>
+			<div id="status-notice"></div>
+		</div>
+
+		<script src="index.js"></script>
+		<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5863632,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_THREADS_ENABLED = false;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusFill = document.getElementById('status-fill');
+	const statusText = document.getElementById('status-text');
+	const statusBar = document.getElementById('status-bar');
+	const statusNotice = document.getElementById('status-notice');
+
+	let initializing = true;
+
+	function showOverlay() {
+		statusOverlay.style.visibility = 'visible';
+	}
+
+	function hideOverlay() {
+		statusOverlay.remove();
+		initializing = false;
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		let text = 'Не удалось запустить игру.';
+		if (err instanceof Error) {
+			text += '\n' + err.message;
+		} else if (typeof err === 'string') {
+			text += '\n' + err;
+		}
+		text += '\nПопробуйте открыть ссылку в Яндекс Браузере или Chrome.';
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		text.split('\n').forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+		statusNotice.style.display = 'block';
+		statusBar.style.display = 'none';
+		statusText.style.display = 'none';
+		showOverlay();
+		initializing = false;
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		displayFailureNotice('Браузеру не хватает возможностей: ' + missing.join(', '));
+	} else {
+		showOverlay();
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (current > 0 && total > 0) {
+					const k = Math.min(1, current / total);
+					statusFill.style.width = (k * 100).toFixed(1) + '%';
+					statusText.textContent = 'Загрузка… ' + Math.round(k * 100) + '%';
+					if (k >= 1 && !window.__starting) {
+						// Скачано — браузер готовит игру к запуску (на телефоне это может занять до полуминуты)
+						window.__starting = true;
+						statusText.textContent = 'Запускаем игру…';
+						setTimeout(() => { if (document.getElementById('status-text')) statusText.textContent = 'Запускаем игру… На телефоне первый запуск может занять до минуты'; }, 8000);
+					}
+				}
+			},
+		}).then(() => {
+			hideOverlay();
+		}, displayFailureNotice);
+	}
+}());
+		</script>
+	</body>
+</html>
+
